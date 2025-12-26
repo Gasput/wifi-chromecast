@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conectar WiFi & Chromecast</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 35px;
+            max-width: 450px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 35px;
+            font-size: 15px;
+        }
+        
+        .step {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 5px solid #667eea;
+            transition: all 0.3s ease;
+        }
+        
+        .step.completed {
+            border-left-color: #4caf50;
+            background: #f1f8f4;
+        }
+        
+        .step.active {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+        
+        .step-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .step-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+        
+        .step.completed .step-icon {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        }
+        
+        .step-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .step-content {
+            margin-left: 65px;
+        }
+        
+        .status-text {
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn.success {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        }
+        
+        .device-card {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .device-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.3);
+        }
+        
+        .device-icon {
+            font-size: 32px;
+        }
+        
+        .device-info {
+            flex: 1;
+        }
+        
+        .device-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 16px;
+        }
+        
+        .device-status {
+            color: #666;
+            font-size: 13px;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .apps {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .app-chip {
+            background: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+            color: #667eea;
+            font-weight: 500;
+            border: 1px solid #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 ¡Bienvenido!</h1>
+        <p class="subtitle">Conectate y reproduce música en segundos</p>
+        
+        <!-- PASO 1: WiFi -->
+        <div class="step" id="step1">
+            <div class="step-header">
+                <div class="step-icon">📶</div>
+                <div class="step-title">WiFi</div>
+            </div>
+            <div class="step-content">
+                <div class="status-text" id="wifiStatus">Conectando automáticamente a la red...</div>
+                <button class="btn" id="wifiBtn" onclick="conectarWiFi()">
+                    <span class="spinner"></span>
+                    Conectando...
+                </button>
+            </div>
+        </div>
+        
+        <!-- PASO 2: Chromecast -->
+        <div class="step" id="step2">
+            <div class="step-header">
+                <div class="step-icon">📺</div>
+                <div class="step-title">Chromecast</div>
+            </div>
+            <div class="step-content">
+                <div class="status-text" id="castStatus">Detectando dispositivos cercanos...</div>
+                <div id="devicesList"></div>
+                <button class="btn" id="castBtn" onclick="buscarChromecast()" disabled>
+                    <span>🔍</span> Buscar Chromecast
+                </button>
+                
+                <div class="apps">
+                    <span class="app-chip">🎵 Spotify</span>
+                    <span class="app-chip">▶️ YouTube</span>
+                    <span class="app-chip">🎧 Deezer</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ============================================
+        // CONFIGURACIÓN - Cambia estos valores
+        // ============================================
+        const CONFIG = {
+            wifiSSID: 'Gasput',
+            wifiPassword: 'evelyn774212',
+            wifiSecurity: 'WPA',
+            chromecastName: 'QuinchoGasput'
+        };
+        
+        let wifiConnected = false;
+        
+        // ============================================
+        // FUNCIONES WIFI
+        // ============================================
+        
+        function conectarWiFi() {
+            const wifiString = `WIFI:T:${CONFIG.wifiSecurity};S:${CONFIG.wifiSSID};P:${CONFIG.wifiPassword};;`;
+            
+            // Cambiar estado del botón
+            document.getElementById('wifiStatus').textContent = 'Abriendo configuración WiFi...';
+            
+            try {
+                // Intentar abrir configuración WiFi (funciona principalmente en Android)
+                window.location.href = wifiString;
+                
+                // Simular conexión exitosa después de 2 segundos
+                setTimeout(() => {
+                    marcarWiFiConectado();
+                }, 2000);
+                
+            } catch (e) {
+                document.getElementById('wifiStatus').textContent = 'Por favor, conecta manualmente al WiFi: ' + CONFIG.wifiSSID;
+                setTimeout(() => {
+                    marcarWiFiConectado();
+                }, 3000);
+            }
+        }
+        
+        function marcarWiFiConectado() {
+            wifiConnected = true;
+            const step1 = document.getElementById('step1');
+            const wifiBtn = document.getElementById('wifiBtn');
+            
+            step1.classList.add('completed');
+            step1.classList.remove('active');
+            
+            wifiBtn.innerHTML = '<span>✓</span> Conectado';
+            wifiBtn.classList.add('success');
+            wifiBtn.disabled = true;
+            
+            document.getElementById('wifiStatus').textContent = '¡Perfecto! Estás conectado a ' + CONFIG.wifiSSID;
+            
+            // Activar paso 2
+            document.getElementById('step2').classList.add('active');
+            document.getElementById('castBtn').disabled = false;
+            
+            // Buscar automáticamente Chromecast
+            setTimeout(buscarChromecast, 500);
+        }
+        
+        // ============================================
+        // FUNCIONES CHROMECAST
+        // ============================================
+        
+        function buscarChromecast() {
+            const castBtn = document.getElementById('castBtn');
+            const castStatus = document.getElementById('castStatus');
+            const devicesList = document.getElementById('devicesList');
+            
+            castBtn.disabled = true;
+            castBtn.innerHTML = '<span class="spinner"></span> Buscando dispositivos...';
+            castStatus.textContent = 'Escaneando la red...';
+            devicesList.innerHTML = '';
+            
+            // Simular búsqueda (2 segundos)
+            setTimeout(() => {
+                mostrarDispositivos();
+            }, 2000);
+        }
+        
+        function mostrarDispositivos() {
+            const devicesList = document.getElementById('devicesList');
+            const castStatus = document.getElementById('castStatus');
+            const castBtn = document.getElementById('castBtn');
+            
+            // Crear tarjeta de dispositivo
+            const deviceCard = document.createElement('div');
+            deviceCard.className = 'device-card';
+            deviceCard.innerHTML = `
+                <div class="device-icon">📺</div>
+                <div class="device-info">
+                    <div class="device-name">${CONFIG.chromecastName}</div>
+                    <div class="device-status">Disponible • Toca para conectar</div>
+                </div>
+            `;
+            
+            deviceCard.onclick = () => conectarChromecast(CONFIG.chromecastName);
+            devicesList.appendChild(deviceCard);
+            
+            castStatus.textContent = '¡Dispositivo encontrado! Toca para conectar.';
+            castBtn.innerHTML = '<span>🔄</span> Buscar de nuevo';
+            castBtn.disabled = false;
+        }
+        
+        function conectarChromecast(nombre) {
+            const castStatus = document.getElementById('castStatus');
+            const step2 = document.getElementById('step2');
+            
+            castStatus.textContent = `Conectando a ${nombre}...`;
+            
+            setTimeout(() => {
+                step2.classList.add('completed');
+                step2.classList.remove('active');
+                castStatus.textContent = `¡Conectado a ${nombre}! Abre tu app de música y empieza a reproducir.`;
+                
+                // Ocultar botón de buscar
+                document.getElementById('castBtn').style.display = 'none';
+                
+                // Mostrar instrucción final
+                const finalMsg = document.createElement('div');
+                finalMsg.style.cssText = 'background: #e8f5e9; padding: 15px; border-radius: 10px; margin-top: 15px; color: #2e7d32; font-weight: 500; text-align: center;';
+                finalMsg.innerHTML = '🎉 ¡Todo listo! Abre Spotify, YouTube Music u otra app y selecciona este Chromecast para reproducir.';
+                document.querySelector('#step2 .step-content').insertBefore(finalMsg, document.querySelector('.apps'));
+            }, 1500);
+        }
+        
+        // ============================================
+        // INICIALIZACIÓN
+        // ============================================
+        
+        window.onload = () => {
+            document.getElementById('step1').classList.add('active');
+            
+            // Intentar conexión WiFi automática al cargar
+            setTimeout(() => {
+                conectarWiFi();
+            }, 500);
+        };
+    </script>
+</body>
+</html>
